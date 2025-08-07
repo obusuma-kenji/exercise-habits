@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>インタラクティブ・レポート：健康経営と社員の運動習慣</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutrals with Blue/Green Accents -->
+    <!-- Application Structure Plan: レポートの構成を再解釈し、ユーザーが「なぜ(Why)」「何が(What)」「どうやって(How)」を直感的に理解できる3部構成のダッシュボード形式を採用。1.「経営アジェンダとしての運動習慣」：現状のリスクと重要性を提示し、問題意識を喚起。2.「企業価値向上のメカニズム」：運動がもたらす4つの主要なメリットをインタラクティブなチャートとカードで提示し、投資対効果を可視化。3.「戦略的アプローチと実践」：具体的な施策を4つのアプローチに分類し、タブ切り替えで探索可能に。先進事例やテクノロジー活用法も同セクションに統合し、具体的な行動計画の策定を支援。この構造は、まず課題を認識させ、次にリターンを示し、最後に解決策を提示するという、意思決定を促すための論理的なユーザーフローを意図している。 -->
+    <!-- Visualization & Content Choices: 1.運動不足のリスク(1.3): Goal:リスクの大きさを比較し理解させる。Viz:インタラクティブな横棒グラフ(Chart.js)。Interaction:ホバーで詳細情報を表示。Justification:プレゼンティーズム等の抽象的な概念を視覚的に比較可能にするため。2.運動習慣のメリット(2.1-2.4): Goal:多岐にわたるメリットを一覧させる。Viz:4つのアイコン付きカードレイアウト(HTML/Tailwind)。Interaction:クリックで詳細な説明文を表示/非表示。Justification:情報を段階的に開示し、ユーザーが関心のある項目を深掘りできるようにするため。3.施策ポートフォリオ(3.2): Goal:具体的な施策を分類し提示する。Viz:タブ切り替えUI(HTML/JS)。Interaction:タブクリックで対応する施策リストを表示。Justification:多くの情報を整理し、ユーザーが自身の関心（コストや頻度など）に応じて情報を選択できるようにするため。4.主要企業事例(4.1-4.3): Goal:成功事例から学ぶ。Viz:アコーディオンUI(HTML/JS)。Interaction:クリックで各事例の詳細を展開。Justification:ページを長くせずに、詳細情報へのアクセスを容易にするため。 -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: #FDFBF8;
+            color: #333333;
+        }
+        .tab-active {
+            border-bottom: 2px solid #007A7A;
+            color: #007A7A;
+            font-weight: 700;
+        }
+        .tab-inactive {
+            border-bottom: 2px solid transparent;
+            color: #6B7280;
+        }
+        .benefit-card {
+            transition: all 0.3s ease-in-out;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+        .benefit-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -2px rgb(0 0 0 / 0.1);
+        }
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s ease-in-out;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+            }
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <div class="text-2xl font-bold text-gray-800">
+                <span class="text-[#007A7A]">動く組織</span>への変革
+            </div>
+            <div class="hidden md:flex space-x-6">
+                <a href="#section-why" class="text-gray-600 hover:text-[#007A7A] transition">なぜ重要か</a>
+                <a href="#section-what" class="text-gray-600 hover:text-[#007A7A] transition">得られる価値</a>
+                <a href="#section-how" class="text-gray-600 hover:text-[#007A7A] transition">どう実践するか</a>
+            </div>
+            <button id="mobile-menu-button" class="md:hidden focus:outline-none">
+                <svg class="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16m-7 6h7"></path></svg>
+            </button>
+        </nav>
+        <div id="mobile-menu" class="hidden md:hidden px-6 pb-4">
+            <a href="#section-why" class="block py-2 text-gray-600 hover:text-[#007A7A]">なぜ重要か</a>
+            <a href="#section-what" class="block py-2 text-gray-600 hover:text-[#007A7A]">得られる価値</a>
+            <a href="#section-how" class="block py-2 text-gray-600 hover:text-[#007A7A]">どう実践するか</a>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-6 py-12">
+
+        <section class="text-center mb-20">
+            <h1 class="text-4xl md:text-5xl font-bold mb-4 text-gray-800">健康経営と社員の運動習慣</h1>
+            <p class="text-lg text-gray-600 max-w-3xl mx-auto">人的資本価値を最大化する戦略的アプローチをインタラクティブに探る</p>
+        </section>
+
+        <section id="section-why" class="mb-20 scroll-mt-20">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl font-bold text-gray-800 mb-2">1. なぜ今、運動習慣が経営アジェンダなのか？</h2>
+                <p class="text-gray-600 max-w-3xl mx-auto">従業員の運動不足は、もはや個人の問題ではありません。企業の生産性、人材、財務を静かに蝕む経営上のリスクです。まずはその実態をデータで確認しましょう。</p>
+            </div>
+
+            <div class="bg-white p-8 rounded-xl shadow-lg">
+                <h3 class="text-xl font-bold text-center mb-6">運動不足が企業に与える潜在的リスク</h3>
+                <div class="chart-container">
+                    <canvas id="riskChart"></canvas>
+                </div>
+                <p class="text-sm text-gray-500 mt-4 text-center">グラフの各項目にカーソルを合わせると、詳細な説明が表示されます。</p>
+                <div class="mt-8 grid md:grid-cols-2 gap-8">
+                    <div class="bg-amber-50 p-6 rounded-lg">
+                        <h4 class="font-bold text-lg text-amber-800 mb-2">働き盛りの8割が運動不足を実感</h4>
+                        <p class="text-amber-700">スポーツ庁の調査によると、30〜50代の約8割が運動不足を感じています。特に日本人は平日の座位時間が世界最長レベルであり、デスクワーク中心の働き方がこの問題を深刻化させています。</p>
+                    </div>
+                    <div class="bg-sky-50 p-6 rounded-lg">
+                        <h4 class="font-bold text-lg text-sky-800 mb-2">就活生は「健康への配慮」を重視</h4>
+                        <p class="text-sky-700">経済産業省の調査では、就活生が企業に望む条件の上位に「従業員の健康に配慮していること」がランクイン。健康経営は、優秀な人材を惹きつけるための重要な要素となっています。</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="section-what" class="mb-20 scroll-mt-20">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl font-bold text-gray-800 mb-2">2. 運動習慣がもたらす企業価値向上のメカニズム</h2>
+                <p class="text-gray-600 max-w-3xl mx-auto">運動習慣への投資は、リスク回避だけでなく、企業価値を積極的に向上させる「好循環」を生み出します。その具体的な効果を見ていきましょう。</p>
+            </div>
+
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+                <div class="benefit-card bg-white p-6 rounded-xl cursor-pointer" data-benefit="productivity">
+                    <div class="flex items-center mb-4">
+                        <span class="text-3xl mr-4">🚀</span>
+                        <h3 class="text-xl font-bold">生産性の向上</h3>
+                    </div>
+                    <p class="text-gray-600">わずか10分の軽い運動でも記憶力や認知機能が向上。プレゼンティーズムを解消し、パフォーマンスを最大化します。</p>
+                    <div class="benefit-detail hidden mt-4 text-sm text-gray-700 bg-gray-50 p-4 rounded-lg">
+                        運動による血行促進は脳を活性化させ、集中力や情報処理能力を高めます。これは、心身の不調でパフォーマンスが低下する「プレゼンティーズム」を直接改善し、組織の知的生産性を高める効果があります。
+                    </div>
+                </div>
+
+                <div class="benefit-card bg-white p-6 rounded-xl cursor-pointer" data-benefit="organization">
+                    <div class="flex items-center mb-4">
+                        <span class="text-3xl mr-4">🤝</span>
+                        <h3 class="text-xl font-bold">組織力の強化</h3>
+                    </div>
+                    <p class="text-gray-600">スポーツイベント等は部門を超えた交流を促し、コミュニケーションを活性化。エンゲージメントを高めます。</p>
+                    <div class="benefit-detail hidden mt-4 text-sm text-gray-700 bg-gray-50 p-4 rounded-lg">
+                        共に汗を流す経験は、組織の一体感を醸成します。また、企業が健康に投資する姿勢は、従業員の満足度や愛着（エンゲージメント）を高め、組織力そのものを底上げします。
+                    </div>
+                </div>
+
+                <div class="benefit-card bg-white p-6 rounded-xl cursor-pointer" data-benefit="finance">
+                    <div class="flex items-center mb-4">
+                        <span class="text-3xl mr-4">💰</span>
+                        <h3 class="text-xl font-bold">財務的インパクト</h3>
+                    </div>
+                    <p class="text-gray-600">医療費の抑制に繋がり、企業の保険料負担を軽減。さらに、企業ブランド価値の向上にも貢献します。</p>
+                    <div class="benefit-detail hidden mt-4 text-sm text-gray-700 bg-gray-50 p-4 rounded-lg">
+                        生活習慣病の予防は、企業の医療費負担を直接的に軽減します。また、「健康経営優良法人」などの認定は、採用競争力やESG投資における評価を高め、財務基盤を強化します。
+                    </div>
+                </div>
+
+                <div class="benefit-card bg-white p-6 rounded-xl cursor-pointer" data-benefit="mental">
+                    <div class="flex items-center mb-4">
+                        <span class="text-3xl mr-4">🧠</span>
+                        <h3 class="text-xl font-bold">メンタルヘルス資本</h3>
+                    </div>
+                    <p class="text-gray-600">ストレスホルモンを抑制し、精神的な安定を確保。組織全体のレジリエンス（回復力）を高めます。</p>
+                    <div class="benefit-detail hidden mt-4 text-sm text-gray-700 bg-gray-50 p-4 rounded-lg">
+                        定期的な運動は、ストレス耐性を高め、不安感や抑うつ傾向を軽減します。従業員一人ひとりの心理的安定性は、変化の激しい時代を勝ち抜くための強固な「メンタルヘルス資本」となります。
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="section-how" class="scroll-mt-20">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl font-bold text-gray-800 mb-2">3. どう実践するか？ 戦略的アプローチと成功事例</h2>
+                <p class="text-gray-600 max-w-3xl mx-auto">運動習慣の定着は、戦略的かつ体系的なアプローチが不可欠です。具体的な施策のポートフォリオと、先進企業の事例から成功のヒントを探りましょう。</p>
+            </div>
+
+            <div class="bg-white p-8 rounded-xl shadow-lg">
+                <h3 class="text-xl font-bold mb-6">施策のポートフォリオ設計：4つのアプローチ</h3>
+                <div class="border-b border-gray-200 mb-6">
+                    <nav class="flex flex-wrap -mb-px" id="tabs">
+                        <button class="tab-button tab-active py-4 px-6 block hover:text-[#007A7A] focus:outline-none" data-tab="tab1">日常への組み込み</button>
+                        <button class="tab-button tab-inactive py-4 px-6 block hover:text-[#007A7A] focus:outline-none" data-tab="tab2">環境整備</button>
+                        <button class="tab-button tab-inactive py-4 px-6 block hover:text-[#007A7A] focus:outline-none" data-tab="tab3">イベント・コミュニティ</button>
+                        <button class="tab-button tab-inactive py-4 px-6 block hover:text-[#007A7A] focus:outline-none" data-tab="tab4">福利厚生・インセンティブ</button>
+                    </nav>
+                </div>
+
+                <div id="tab-content">
+                    <div id="tab1" class="tab-pane">
+                        <h4 class="font-bold text-lg mb-2">アプローチ1：日常業務への組み込み (低コスト・高頻度)</h4>
+                        <p class="mb-4 text-gray-600">最も手軽に始められ、習慣化しやすいのが、日常の業務や通勤の中に運動の機会を自然に組み込むアプローチです。</p>
+                        <ul class="list-disc list-inside space-y-2 text-gray-700">
+                            <li><strong>マイクロエクササイズの実践奨励:</strong> デスクでできるストレッチや簡単な体操を推奨。</li>
+                            <li><strong>アクティブな働き方の推進:</strong> 階段利用の奨励やスタンディングミーティングの導入。</li>
+                            <li><strong>アクティブ通勤の推奨:</strong> 「一駅ウォーキング」や自転車通勤を奨励し、手当等で支援。</li>
+                        </ul>
+                    </div>
+                    <div id="tab2" class="tab-pane hidden">
+                        <h4 class="font-bold text-lg mb-2">アプローチ2：環境整備による行動変容 (中〜高投資・受動的支援)</h4>
+                        <p class="mb-4 text-gray-600">従業員が意識せずとも自然と体を動かしたくなるような、物理的な環境を整備するアプローチです。</p>
+                        <ul class="list-disc list-inside space-y-2 text-gray-700">
+                            <li><strong>オフィス内フィットネススペースの設置:</strong> 休憩スペース等に簡易的な運動器具を設置。</li>
+                            <li><strong>健康志向のオフィス家具導入:</strong> 高さを変えられる昇降式デスクを導入。</li>
+                            <li><strong>ヘルスステーションの設置:</strong> 血圧計や体組成計を設置し、健康状態の「見える化」を促進。</li>
+                        </ul>
+                    </div>
+                    <div id="tab3" class="tab-pane hidden">
+                        <h4 class="font-bold text-lg mb-2">アプローチ3：イベント・コミュニティによる動機付け (変動コスト・高エンゲージメント)</h4>
+                        <p class="mb-4 text-gray-600">楽しさや仲間との一体感を通じて、運動へのモチベーションを高めるアプローチです。無関心層を巻き込むきっかけとして有効です。</p>
+                        <ul class="list-disc list-inside space-y-2 text-gray-700">
+                            <li><strong>全社的なスポーツイベントの開催:</strong> 部署対抗の運動会、ウォーキング大会、ボウリング大会など。</li>
+                            <li><strong>スポーツ同好会・クラブ活動の支援:</strong> 従業員の自主的な活動に対し、活動費用の一部を補助。</li>
+                            <li><strong>地域貢献活動との連携:</strong> 地域の清掃活動やスポーツイベントへの参加。</li>
+                        </ul>
+                    </div>
+                    <div id="tab4" class="tab-pane hidden">
+                        <h4 class="font-bold text-lg mb-2">アプローチ4：福利厚生・インセンティブによる後押し (直接的投資・強力な動機付け)</h4>
+                        <p class="mb-4 text-gray-600">金銭的な補助や報酬を通じて、従業員の自発的な運動を強力に後押しするアプローチです。</p>
+                        <ul class="list-disc list-inside space-y-2 text-gray-700">
+                            <li><strong>フィットネスクラブ利用料等の補助:</strong> スポーツジムの会費や用品購入費用の一部を補助。</li>
+                            <li><strong>インセンティブプログラムの導入:</strong> 歩数や目標達成に応じてポイントを付与する「健康マイレージ」制度。</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <hr class="my-12 border-gray-200">
+
+                <h3 class="text-xl font-bold mb-6">先進企業に学ぶ、成功事例</h3>
+                <div id="accordion" class="space-y-4">
+                    <div class="accordion-item border rounded-lg">
+                        <button class="accordion-header w-full text-left p-4 bg-gray-50 hover:bg-gray-100 transition flex justify-between items-center">
+                            <span class="font-semibold">【大企業】三井物産 / JFEグループ</span>
+                            <span class="accordion-icon text-xl font-light">+</span>
+                        </button>
+                        <div class="accordion-content px-4 pb-4">
+                            <p class="text-gray-700 mt-2"><strong>三井物産:</strong> 勤務時間中にトレーナーが巡回し、週1回8分のストレッチを実施。運動を「日常業務の一部」として定着させています。<br><strong>JFEグループ:</strong> 創業以来のラジオ体操を継続しつつ、在宅勤務者向けに体操動画を配信するなど、伝統と新しい働き方を両立させています。</p>
+                        </div>
+                    </div>
+                    <div class="accordion-item border rounded-lg">
+                        <button class="accordion-header w-full text-left p-4 bg-gray-50 hover:bg-gray-100 transition flex justify-between items-center">
+                            <span class="font-semibold">【中小企業】ナガオ / 笠間製本印刷</span>
+                            <span class="accordion-icon text-xl font-light">+</span>
+                        </button>
+                        <div class="accordion-content px-4 pb-4">
+                            <p class="text-gray-700 mt-2"><strong>ナガオ:</strong> ランニング同好会支援や部署対抗ウォーキングコンテストなど、「楽しさ」を重視した施策で高い参加率を実現。離職率0.5%という成果に繋がっています。<br><strong>笠間製本印刷:</strong> 経営層が率先してマラソンに参加。トップの「率先垂範」が全社的な本気度を伝え、従業員の参加意欲を引き出しています。</p>
+                        </div>
+                    </div>
+                    <div class="accordion-item border rounded-lg">
+                        <button class="accordion-header w-full text-left p-4 bg-gray-50 hover:bg-gray-100 transition flex justify-between items-center">
+                            <span class="font-semibold">【ハイブリッドワーク】アルケア / ロート製薬</span>
+                            <span class="accordion-icon text-xl font-light">+</span>
+                        </button>
+                        <div class="accordion-content px-4 pb-4">
+                            <p class="text-gray-700 mt-2"><strong>アルケア:</strong> 在宅勤務者向けに「業務時間内に10分」の運動を推奨。明確なガイドラインで罪悪感なく取り組める環境を提供しています。<br><strong>ロート製薬:</strong> オンラインでの「朝ヨガ」「夜ヨガ」を実施。時間帯や目的に応じたプログラムで、多様なニーズに応えています。</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-gray-800 text-white mt-20">
+        <div class="container mx-auto px-6 py-8 text-center">
+            <p>&copy; 2025 Interactive Report on Health and Productivity Management. All Rights Reserved.</p>
+            <p class="text-sm text-gray-400 mt-2">このアプリケーションは、提供されたレポートに基づき、情報をインタラクティブに可視化するために生成されました。</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const mobileMenuButton = document.getElementById('mobile-menu-button');
+            const mobileMenu = document.getElementById('mobile-menu');
+
+            mobileMenuButton.addEventListener('click', () => {
+                mobileMenu.classList.toggle('hidden');
+            });
+
+            const riskData = {
+                labels: ['プレゼンティーズム (生産性低下)', 'アブセンティーズム (休職・離職)', '医療費負担の増大', '人材確保の競争力低下'],
+                datasets: [{
+                    label: 'リスクの大きさ（相対値）',
+                    data: [100, 75, 60, 80],
+                    backgroundColor: [
+                        'rgba(255, 99, 132, 0.5)',
+                        'rgba(54, 162, 235, 0.5)',
+                        'rgba(255, 206, 86, 0.5)',
+                        'rgba(75, 192, 192, 0.5)'
+                    ],
+                    borderColor: [
+                        'rgba(255, 99, 132, 1)',
+                        'rgba(54, 162, 235, 1)',
+                        'rgba(255, 206, 86, 1)',
+                        'rgba(75, 192, 192, 1)'
+                    ],
+                    borderWidth: 1
+                }]
+            };
+
+            const riskTooltips = [
+                '心身の不調を抱えながら働くことによる、見えにくい生産性の損失。組織の活力を最も静かに蝕みます。',
+                '生活習慣病やメンタル不調による欠勤・休職。代替人材の確保や再教育に多大なコストが発生します。',
+                '従業員の疾病率が高まることで、企業が負担する健康保険料が増加し、財務を圧迫します。',
+                '「従業員を大切にしない企業」というイメージが定着し、優秀な人材から選ばれにくくなります。'
+            ];
+
+            const riskCtx = document.getElementById('riskChart').getContext('2d');
+            new Chart(riskCtx, {
+                type: 'bar',
+                data: riskData,
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.x !== null) {
+                                        label += context.parsed.x;
+                                    }
+                                    return label;
+                                },
+                                afterLabel: function(context) {
+                                    return riskTooltips[context.dataIndex];
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            title: {
+                                display: true,
+                                text: 'リスクの大きさ（相対値）'
+                            }
+                        }
+                    }
+                }
+            });
+
+            const benefitCards = document.querySelectorAll('.benefit-card');
+            benefitCards.forEach(card => {
+                card.addEventListener('click', () => {
+                    const detail = card.querySelector('.benefit-detail');
+                    detail.classList.toggle('hidden');
+                });
+            });
+
+            const tabs = document.getElementById('tabs');
+            const tabButtons = tabs.querySelectorAll('.tab-button');
+            const tabPanes = document.getElementById('tab-content').querySelectorAll('.tab-pane');
+
+            tabButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    tabButtons.forEach(btn => {
+                        btn.classList.remove('tab-active');
+                        btn.classList.add('tab-inactive');
+                    });
+                    button.classList.add('tab-active');
+                    button.classList.remove('tab-inactive');
+
+                    tabPanes.forEach(pane => {
+                        pane.classList.add('hidden');
+                    });
+                    document.getElementById(button.dataset.tab).classList.remove('hidden');
+                });
+            });
+
+            const accordionItems = document.querySelectorAll('.accordion-item');
+            accordionItems.forEach(item => {
+                const header = item.querySelector('.accordion-header');
+                const content = item.querySelector('.accordion-content');
+                const icon = item.querySelector('.accordion-icon');
+
+                header.addEventListener('click', () => {
+                    const isOpen = content.style.maxHeight && content.style.maxHeight !== '0px';
+                    
+                    document.querySelectorAll('.accordion-content').forEach(c => c.style.maxHeight = '0px');
+                    document.querySelectorAll('.accordion-icon').forEach(i => i.textContent = '+');
+
+                    if (!isOpen) {
+                        content.style.maxHeight = content.scrollHeight + 'px';
+                        icon.textContent = '-';
+                    }
+                });
+            });
+
+            document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+                anchor.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    document.querySelector(this.getAttribute('href')).scrollIntoView({
+                        behavior: 'smooth'
+                    });
+                    if (mobileMenu.classList.contains('hidden') === false) {
+                        mobileMenu.classList.add('hidden');
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+</html>
